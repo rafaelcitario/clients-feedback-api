@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TypeRole {
+  ADMIN
+  CUSTOMER
+}
+
+enum ActionPermissionsByRole {
+  CREATE
+  DELETE
+  UPDATE
+}
+
+enum EntitiesPermission {
+  PRODUCTS
+  REVIEWS
+  COMMENTS
+  REPLIES
+}
+
+model Users {
+  id           String    @id @default(uuid())
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(100)
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lastLoginAt  DateTime?
+  Roles        Roles?    @relation(fields: [roleId], references: [id])
+  roleId       String?
+  reviews      Reviews[]
+  replies      Replies[]
+  token        Tokens?
+
+  @@map("users")
+}
+
+model Tokens {
+  id            String   @id @default(uuid())
+  token         String   @db.Text
+  userId        String   @unique
+  user          Users    @relation(fields: [userId], references: [id])
+  refresh_token String   @db.Text
+  expiresAt     DateTime @db.Date
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("tokens")
+}
+
+model Roles {
+  id          String        @id @default(uuid())
+  type        TypeRole
+  Users       Users[]
+  Permissions Permissions[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("roles")
+}
+
+model Permissions {
+  id        String                  @id @default(ulid())
+  Roles     Roles?                  @relation(fields: [roleId], references: [id])
+  roleId    String?
+  action    ActionPermissionsByRole
+  entity    EntitiesPermission
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+
+  @@map("permissions")
+}
+
+model Products {
+  id        String    @id @default(uuid())
+  name      String    @db.VarChar(255)
+  price     Decimal   @db.Decimal(19, 4)
+  Reviews   Reviews[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("products")
+}
+
+model Replies {
+  id        String   @id @default(uuid())
+  reply     String   @db.VarChar(255)
+  review    Reviews? @relation(fields: [reviewsId], references: [id])
+  reviewsId String?
+  user      Users?   @relation(fields: [usersId], references: [id])
+  usersId   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("replies")
+}
+
+model Reviews {
+  id         String    @id @default(uuid())
+  review     Int       @db.SmallInt
+  comment    String    @db.VarChar(255)
+  product    Products? @relation(fields: [productsId], references: [id])
+  productsId String?
+  user       Users?    @relation(fields: [usersId], references: [id])
+  usersId    String?
+  replies    Replies[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@map("reviews")
+}
